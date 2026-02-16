@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรไฟล์ - SHIN-SHO</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header><div class="logo">SHIN-SHO PROFILE</div></header>
+    <div class="container">
+        <div class="card" style="margin-top:20px;">
+            <h2 style="text-align:center; color:var(--primary);">แก้ไขโปรไฟล์</h2>
+            <div class="form-group">
+                <label>อีเมล (แก้ไขไม่ได้)</label>
+                <input type="text" id="email" disabled style="background:#f0f0f0;">
+            </div>
+            <div class="form-group">
+                <label>ชื่อ-นามสกุล</label>
+                <input type="text" id="name" placeholder="กรอกชื่อของคุณ">
+            </div>
+            <div class="form-group">
+                <label>รหัสผ่านใหม่ (ปล่อยว่างถ้าไม่เปลี่ยน)</label>
+                <input type="password" id="password" placeholder="รหัสผ่านใหม่">
+            </div>
+            <button id="btnSave" class="btn-save" onclick="saveProfile()" style="width:100%; padding:15px; background:var(--primary); color:white; border:none; border-radius:10px; font-weight:600; cursor:pointer;">บันทึกข้อมูล</button>
+            <center><a href="index.html" style="display:block; margin-top:15px; color:#666; text-decoration:none;">กลับหน้าหลัก</a></center>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        window.onload = () => {
+            const userId = localStorage.getItem('userId');
+            if(!userId) return window.location.href = "login.html";
+            
+            // ดึงข้อมูลที่เก็บไว้ตอน Login
+            document.getElementById('email').value = localStorage.getItem('userEmail') || '';
+            document.getElementById('name').value = localStorage.getItem('userName') || '';
+        };
+
+        async function saveProfile() {
+            const userId = localStorage.getItem('userId');
+            const name = document.getElementById('name').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const btn = document.getElementById('btnSave');
+
+            if(!name) return alert("กรุณากรอกชื่อ");
+            
+            btn.innerText = "⏳ กำลังบันทึก...";
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(CONFIG.WEB_APP_URL, { 
+                    method: "POST", 
+                    body: JSON.stringify({ action: "updateProfile", userId, name, password }) 
+                });
+                const result = await res.text();
+                if(result.includes("Success")) {
+                    alert("✅ บันทึกสำเร็จ! กรุณาเข้าสู่ระบบใหม่ด้วยข้อมูลใหม่");
+                    localStorage.clear();
+                    window.location.href = "login.html";
+                } else {
+                    alert("เกิดข้อผิดพลาด: " + result);
+                }
+            } catch (e) { alert("การเชื่อมต่อล้มเหลว"); }
+            finally {
+                btn.innerText = "บันทึกข้อมูล";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

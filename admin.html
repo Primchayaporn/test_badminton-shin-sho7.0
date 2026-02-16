@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Admin - SHIN-SHO</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #1a237e; --success: #00c853; --danger: #ef4444; --bg: #f4f6f9; }
+        body { font-family: 'Kanit', sans-serif; background-color: var(--bg); margin: 0; }
+        header { background: var(--primary); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-nav { text-decoration: none; color: white; background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 12px; font-size: 14px; border:none; cursor:pointer; }
+        
+        .admin-grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 20px; }
+        @media (min-width: 1100px) { .admin-grid { grid-template-columns: 400px 1fr; } }
+
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        .status-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .status-table th { background: #f8f9fa; padding: 12px; color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .status-table td { padding: 8px; border-bottom: 1px solid #f0f0f0; text-align: center; }
+        
+        .slot-free { color: var(--success); font-weight: 600; background: #e8f5e9; border-radius: 20px; padding: 4px 12px; font-size: 12px; }
+        .slot-busy { color: var(--danger); font-weight: 600; background: #ffebee; border-radius: 20px; padding: 4px 12px; font-size: 12px; }
+
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table th { background: #f8f9fa; padding: 12px; text-align: left; color: var(--primary); }
+        .data-table td { padding: 12px; border-bottom: 1px solid #eee; }
+        
+        .status-badge { padding: 4px 10px; border-radius: 20px; color: white; font-size: 11px; font-weight: 600; }
+        .badge-paid { background: var(--success); }
+        .badge-verify { background: #0288d1; }
+        .badge-wait { background: #f59e0b; }
+
+        input, select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ddd; font-family: 'Kanit'; box-sizing: border-box; }
+        .btn-save { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; width: 100%; font-weight: 600; margin-top: 10px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 90%; max-width: 450px; text-align: center; }
+        #mSlip { width: 100%; max-height: 250px; object-fit: contain; margin: 15px 0; border: 1px solid #ddd; border-radius: 10px; cursor: zoom-in; }
+        
+        .edit-box { text-align: left; background: #f8f9fa; padding: 15px; border-radius: 15px; margin-bottom: 15px; }
+        .edit-box label { font-size: 12px; color: #666; margin-bottom: 5px; display: block; }
+        .edit-box input { margin-bottom: 10px; background: white; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">SHIN-SHO ADMIN</div>
+    <div style="display: flex; gap: 10px;">
+        <button class="btn-nav" onclick="location.href='index.html'">🏠 หน้าหลัก</button>
+        <button class="btn-nav" style="background:var(--danger);" onclick="logout()">🚪 ออก</button>
+    </div>
+</header>
+
+<div class="admin-grid">
+    <div class="card">
+        <h3>📅 ตารางสนามรายวัน</h3>
+        <input type="date" id="adminDate" onchange="loadData()">
+        <div style="margin-top:15px; overflow-y:auto; max-height:350px;">
+            <table class="status-table">
+                <thead id="gridHead"></thead>
+                <tbody id="gridBody"></tbody>
+            </table>
+        </div>
+        <hr style="margin:20px 0; border:0; border-top:1px solid #eee;">
+        <h3>➕ จอง Walk-in</h3>
+        <input type="text" id="walkName" placeholder="ชื่อลูกค้า" style="margin-bottom:10px;">
+        <select id="walkCourt" style="margin-bottom:10px;"></select>
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <select id="walkStart" onchange="updateWalkEnd()"></select>
+            <select id="walkEnd"></select>
+        </div>
+        <button class="btn-save" id="btnSaveWalk" onclick="saveWalkIn()">บันทึกการจอง</button>
+    </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between;">
+            <h3>📋 รายการจองทั้งหมด</h3>
+            <button onclick="loadData()" style="border:none; background:#e3f2fd; color:var(--primary); border-radius:20px; padding:5px 15px; cursor:pointer;">🔄 รีเฟรช</button>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead><tr><th>วัน/เวลา</th><th>สนาม</th><th>ผู้จอง</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+                <tbody id="allBookingsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="manageModal" class="modal">
+    <div class="modal-content">
+        <h3 id="mTitle" style="margin-top:0;">รายละเอียด</h3>
+        
+        <div class="edit-box">
+            <label>ชื่อผู้จอง:</label>
+            <input type="text" id="editName">
+            <label>เบอร์โทรศัพท์:</label>
+            <input type="text" id="editPhone">
+            <small id="mDateInfo" style="color:#888;"></small>
+            <button onclick="updateBookingInfo()" style="width:100%; padding:8px; background:#666; color:white; border:none; border-radius:8px; margin-top:5px; cursor:pointer;">💾 อัปเดตข้อมูลผู้จอง</button>
+        </div>
+
+        <img id="mSlip" src="" style="display:none;" onclick="window.open(this.src)">
+        <p id="noSlipText" style="color:var(--danger); display:none;">❌ ไม่พบสลิป</p>
+
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button id="btnConfirmPay" style="flex:1; padding:12px; background:var(--primary); color:white; border:none; border-radius:10px; cursor:pointer;" onclick="updateStatus('ชำระเงินแล้ว')">✅ ยืนยันยอด</button>
+            <button style="flex:1; padding:12px; background:#ffebee; color:var(--danger); border:none; border-radius:10px; cursor:pointer;" onclick="deleteBooking()">🗑️ ลบการจอง</button>
+        </div>
+        <button onclick="closeModal()" style="margin-top:15px; border:none; background:none; color:#999; cursor:pointer;">ปิดหน้าต่าง</button>
+    </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+    const URL = CONFIG.WEB_APP_URL;
+    const times = CONFIG.TIMES;
+    const courts = CONFIG.COURTS;
+    let currentData = [];
+    let currentId = "";
+
+    window.onload = () => {
+        document.getElementById('adminDate').value = new Date().toISOString().split('T')[0];
+        let headHtml = `<tr><th>เวลา</th>` + courts.map(c => `<th>สนาม ${c}</th>`).join('') + `</tr>`;
+        document.getElementById('gridHead').innerHTML = headHtml;
+        document.getElementById('walkCourt').innerHTML = courts.map(c => `<option value="${c}">สนาม ${c}</option>`).join('');
+        
+        const start = document.getElementById('walkStart');
+        start.innerHTML = times.map(t => `<option value="${t}">${t}</option>`).join('');
+        updateWalkEnd();
+        loadData();
+    };
+
+    function updateWalkEnd() {
+        const startVal = document.getElementById('walkStart').value;
+        const end = document.getElementById('walkEnd');
+        const idx = times.indexOf(startVal);
+        let html = "";
+        for(let i = idx + 1; i < times.length; i++) html += `<option value="${times[i]}">${times[i]}</option>`;
+        html += `<option value="00:00">00:00</option>`;
+        end.innerHTML = html;
+    }
+
+    async function loadData() {
+        const date = document.getElementById('adminDate').value;
+        try {
+            const [busyRes, allRes] = await Promise.all([
+                fetch(`${URL}?action=getBusySlots&date=${date}`),
+                fetch(`${URL}?action=getAllBookings`)
+            ]);
+            const busySlots = await busyRes.json();
+            currentData = await allRes.json();
+            
+            renderGrid(busySlots);
+            renderTable(currentData);
+        } catch (e) { alert("โหลดข้อมูลล้มเหลว"); }
+    }
+
+    function renderGrid(busy) {
+        let html = "";
+        times.forEach(t => {
+            let row = `<tr><td>${t}</td>`;
+            courts.forEach(c => {
+                const isBusy = busy.some(b => {
+                    if (b.courtId.toString() !== c.toString()) return false;
+                    const s = parseInt(t.replace(':','')), bs = parseInt(b.start.replace(':','')), 
+                          be = b.end === "00:00" ? 2400 : parseInt(b.end.replace(':',''));
+                    return s >= bs && s < be;
+                });
+                row += `<td>${isBusy ? '<span class="slot-busy">เต็ม</span>' : '<span class="slot-free">ว่าง</span>'}</td>`;
+            });
+            html += row + `</tr>`;
+        });
+        document.getElementById('gridBody').innerHTML = html;
+    }
+
+    function renderTable(all) {
+        document.getElementById('allBookingsBody').innerHTML = all.slice().reverse().map(item => `
+            <tr>
+                <td><b>${item.date}</b><br><small>${item.time}</small></td>
+                <td>สนาม ${item.court}</td>
+                <td>${item.userName}</td>
+                <td><span class="status-badge ${item.status==='ชำระเงินแล้ว'?'badge-paid':(item.status==='ตรวจสอบสลิป'?'badge-verify':'badge-wait')}">${item.status}</span></td>
+                <td><button onclick="openManageModal('${item.id}')">จัดการ</button></td>
+            </tr>`).join('');
+    }
+
+    function openManageModal(id) {
+        const item = currentData.find(x => x.id == id);
+        if(!item) return;
+        currentId = id;
+        document.getElementById('mTitle').innerText = `สนาม ${item.court} (${item.time})`;
+        document.getElementById('editName').value = item.userName;
+        document.getElementById('editPhone').value = item.phone || '';
+        document.getElementById('mDateInfo').innerText = `วันที่จอง: ${item.date} | สถานะ: ${item.status}`;
+        
+        const img = document.getElementById('mSlip');
+        const noSlip = document.getElementById('noSlipText');
+        if(item.slip && item.slip.length > 50) {
+            img.src = item.slip.startsWith('data') ? item.slip : 'data:image/jpeg;base64,' + item.slip;
+            img.style.display = "block"; noSlip.style.display = "none";
+        } else {
+            img.style.display = "none"; noSlip.style.display = "block";
+        }
+        document.getElementById('btnConfirmPay').style.display = item.status === 'ชำระเงินแล้ว' ? 'none' : 'block';
+        document.getElementById('manageModal').style.display = "flex";
+    }
+
+    async function updateBookingInfo() {
+        const name = document.getElementById('editName').value;
+        const phone = document.getElementById('editPhone').value;
+        if(!confirm("ยืนยันการแก้ไขข้อมูลลูกค้า?")) return;
+        await fetch(URL, {method:"POST", body:JSON.stringify({action:"updateBookingDetail", id:currentId, userName:name, phone:phone})});
+        alert("อัปเดตเรียบร้อย"); loadData();
+    }
+
+    async function updateStatus(st) {
+        if(!confirm(`เปลี่ยนเป็น ${st}?`)) return;
+        await fetch(URL, {method:"POST", body:JSON.stringify({action:"updateStatus", id:currentId, status:st})});
+        closeModal(); loadData();
+    }
+
+    async function deleteBooking() {
+        if(!confirm("ลบถาวร?")) return;
+        await fetch(URL, {method:"POST", body:JSON.stringify({action:"delete", id:currentId})});
+        closeModal(); loadData();
+    }
+
+    async function saveWalkIn() {
+        const name = document.getElementById('walkName').value;
+        if(!name) return alert("ใส่ชื่อด้วย");
+        const btn = document.getElementById('btnSaveWalk');
+        btn.disabled = true; btn.innerText = "กำลังบันทึก...";
+        await fetch(URL, {method:"POST", body:JSON.stringify({
+            action:"booking", userId:"WALKIN", userName:name, phone:"Walk-in",
+            courtId:document.getElementById('walkCourt').value,
+            date:document.getElementById('adminDate').value,
+            startTime:document.getElementById('walkStart').value,
+            endTime:document.getElementById('walkEnd').value,
+            status:"ชำระเงินแล้ว"
+        })});
+        document.getElementById('walkName').value = "";
+        btn.disabled = false; btn.innerText = "บันทึกการจอง";
+        loadData();
+    }
+
+    function closeModal() { document.getElementById('manageModal').style.display = "none"; }
+    function logout() { localStorage.clear(); location.href = "login.html"; }
+</script>
+</body>
+</html>
